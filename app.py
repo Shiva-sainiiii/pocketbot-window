@@ -121,6 +121,11 @@ REMEMBER = re.compile(r"^\s*(yaad rakh(?:na)?|yaad rakho|remember(?: that)?|рдпр
 
 
 def launch(task):
+    import pet
+    handled, task = pet.routine(task)
+    if handled:
+        V.say("Theek hai, routine yaad rakh li")
+        return True
     if S["running"] or leads.busy():
         return False
     m = REMEMBER.match(task)

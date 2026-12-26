@@ -27,7 +27,7 @@ def ask_key():
 
 
 if "--selftest" in sys.argv:                # CI: saari libraries bundle hui ya nahi
-    import app, chatbot, rapidocr_onnxruntime, uiautomation, sounddevice, edge_tts, av
+    import app, chatbot, pet, rapidocr_onnxruntime, uiautomation, sounddevice, edge_tts, av
     rapidocr_onnxruntime.RapidOCR()
     os._exit(0)
 

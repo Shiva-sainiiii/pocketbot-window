@@ -5,8 +5,10 @@ Floating voice orb (Jarvis jaisa) - sabhi windows ke upar, taskbar ke paas.
 """
 import os, json, time, math, ctypes, platform, queue
 import tkinter as tk
+import random
+import agent, pet
 
-W, H = 400, 100
+W, H = 300, 210
 KEY = "#010203"          # transparent color-key
 COL = {"idle": "#c2410c", "live": "#f26a0f", "hearing": "#d99a00",
        "thinking": "#7c3aed", "acting": "#16a34a", "speaking": "#db2777"}
@@ -191,7 +193,11 @@ class Overlay:
         r.configure(bg=KEY)
         r.attributes("-transparentcolor", KEY)
         sw, sh = r.winfo_screenwidth(), r.winfo_screenheight()
-        r.geometry(f"{W}x{H}+{(sw - W) // 2}+{sh - H - 60}")
+        self.posf = agent.BASE / "bot_pos.json"
+        p = agent._jload(self.posf, {})
+        x, y = min(max(p.get("x", sw - W - 20), -100), sw - 150), min(max(p.get("y", sh - H - 70), -80), sh - 150)
+        r.geometry(f"{W}x{H}+{x}+{y}")
+        self.say_text, self.say_until, self.next_chat = "", 0.0, time.time() + 40
         self.c = tk.Canvas(r, width=W, height=H, bg=KEY, highlightthickness=0)
         self.c.pack()
         self.w, self.lv, self.moved, self.frame = 46.0, 0.0, False, 0
@@ -241,66 +247,33 @@ class Overlay:
     def _up(self, e):
         if not self.moved:
             self.V.toggle()
+        else:
+            self.posf.write_text(json.dumps({"x": self.root.winfo_x(), "y": self.root.winfo_y()}))
 
     # ---------- drawing ----------
-    def _pill(self, x1, y1, x2, y2, fill):
-        c, h = self.c, y2 - y1
-        c.create_oval(x1, y1, x1 + h, y2, fill=fill, outline=fill)
-        c.create_oval(x2 - h, y1, x2, y2, fill=fill, outline=fill)
-        c.create_rectangle(x1 + h / 2, y1, x2 - h / 2, y2, fill=fill, outline=fill)
-
-    def _amp(self, mode, i, t):
-        if mode in ("hearing", "speaking"):
-            return 0.1 + min(0.9, self.lv * (0.5 + 0.5 * math.sin(t * 10 + i * 0.8) ** 2))
-        if mode == "thinking":
-            return 0.2 + 0.18 * math.sin(t * 6 - i * 0.55)
-        if mode == "acting":
-            return 0.2 + 0.14 * math.sin(t * 4 + i * 0.45)
-        return 0.08 + 0.05 * math.sin(t * 2 + i * 0.5)
-
-    def _tick(self):
-        try:
-            while not self.q.empty():
-                if self.q.get_nowait() == "toggle" and self.bar:
-                    self.bar.toggle()
-            self._draw()
-        except Exception:
-            pass
-        self.frame += 1
-        if self.frame % 90 == 0:
-            self.root.attributes("-topmost", True)
-            self.root.lift()
-        self.root.after(33, self._tick)
-
     def _draw(self):
         V, c, t = self.V, self.c, time.time()
         mode = V.mode()
-        col = COL[mode]
-        self.w += ((360 if mode != "idle" else 46) - self.w) * 0.22
         self.lv = max(min(1.0, V.level), self.lv * 0.82)
+        if t > self.next_chat:                       # khud se baatein, sirf jab khaali ho
+            self.next_chat = t + random.randint(120, 300)
+            line = pet.greeting() or random.choice(pet.LINES)
+            if mode == "idle":
+                self.say_text, self.say_until = line, t + 4
+                V.say(line)
         c.delete("all")
-        cx, cy = W / 2, H / 2
-        grow = max(0.0, min(1.0, (self.w - 46) / 314))
-        h = 46 + 30 * grow
-        x1, x2, y1, y2 = cx - self.w / 2, cx + self.w / 2, cy - h / 2, cy + h / 2
-        self._pill(x1 - 1.5, y1 - 1.5, x2 + 1.5, y2 + 1.5, "#fdba74")
-        self._pill(x1, y1, x2, y2, "#ffffff")
-        ox, oy = x1 + h / 2, cy
-        r = 9 + 3 * math.sin(t * 3) if mode == "idle" else 10 + 5 * self.lv
-        ring = r + 6 + 3 * math.sin(t * 4)
+        cx, cy = W / 2, H - 70 + 3 * math.sin(t * 2)
+        pet.draw(c, cx, cy, mode, self.lv)
+        if mode in ("live", "hearing"):
+            for i in range(11):
+                a = 3 + 12 * self.lv * abs(math.sin(t * 9 + i * 0.8))
+                x = cx - 40 + i * 8
+                c.create_line(x, H - 12 - a / 2, x, H - 12 + a / 2, fill=pet.ORANGE, width=4, capstyle="round")
+        text = self.say_text if t < self.say_until else ""
         if mode != "idle":
-            c.create_oval(ox - ring, oy - ring, ox + ring, oy + ring, outline=col, width=2)
-        c.create_oval(ox - r, oy - r, ox + r, oy + r, fill=col, outline="")
-        if self.w < 200:
-            return
-        bl, br, by = x1 + h + 4, x2 - 20, cy - 10
-        step = (br - bl) / (N - 1)
-        for i in range(N):
-            a = max(0.06, min(1.0, self._amp(mode, i, t)))
-            x = bl + i * step
-            c.create_line(x, by - a * 20, x, by + a * 20, width=3, capstyle="round", fill=col)
-        fresh = t - V.text_t < 12
-        cap = V.text if (mode in ("acting", "speaking") or fresh) and V.text else CAP.get(mode, "")
-        if len(cap) > 52:
-            cap = cap[:51] + "…"
-        c.create_text((bl + br) / 2, cy + 25, text=cap, fill="#7c2d12", font=("Segoe UI", 9))
+            text = V.text if (V.text and t - V.text_t < 12) else CAP.get(mode, "")
+        if text:
+            item = c.create_text(cx, 62, text=text[:110], width=250, justify="center", fill=pet.BROWN, font=("Segoe UI", 10))
+            x1, y1, x2, y2 = c.bbox(item)
+            box = c.create_rectangle(x1 - 12, y1 - 8, x2 + 12, y2 + 8, fill=pet.CREAM, outline=pet.ORANGE, width=2)
+            c.tag_lower(box, item)

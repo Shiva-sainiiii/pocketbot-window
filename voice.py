@@ -340,9 +340,12 @@ class Voice:
 
     def _tts(self, text):
         try:
-            name = "hi-IN-SwaraNeural" if re.search(r"[\u0900-\u097F]", text) else os.getenv("VOICE_TTS", "en-IN-NeerjaNeural")
-            pcm, sr = _decode(_edge(text, name))
-            import sounddevice as sd
+            import pet, sounddevice as sd
+            out = pet.leda(text)
+            if not out:
+                return                               # text bubble me dikh raha hai; doosri awaaz nahi
+            pcm, sr = out
+            self.set_text(text)
             x = pcm.astype("float32") / 32768.0
             w = int(sr * 0.04)
             env = [min(1.0, float(np.sqrt(np.mean(x[i:i + w] ** 2))) * 6) for i in range(0, max(1, len(x) - w), w)] or [0.3]
@@ -352,13 +355,5 @@ class Voice:
                 self.level = env[min(int((time.time() - t0) / 0.04), len(env) - 1)]
                 time.sleep(0.03)
             sd.stop()
-            return
         except Exception as e:
-            print("edge-tts nahi chala:", str(e)[:80], file=sys.stderr)
-        try:
-            import pyttsx3
-            eng = pyttsx3.init()
-            eng.say(text)
-            eng.runAndWait()
-        except Exception:
-            pass
+            print("awaaz nahi chali:", str(e)[:80], file=sys.stderr)
