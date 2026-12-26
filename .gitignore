@@ -1,0 +1,16 @@
+.env
+_env
+*.db
+*.jsonl
+*.log
+memory.json
+plan_cache.json
+usage.json
+trust.json
+business.json
+venv/
+__pycache__/
+build/
+dist/
+out/
+*.spec
