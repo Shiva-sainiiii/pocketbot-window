@@ -1,0 +1,35 @@
+name: Build Windows installer
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install -r requirements.txt pyinstaller
+      - run: >
+          pyinstaller --noconfirm --windowed --name Momo --add-data "app_hints.json;."
+          --hidden-import app --hidden-import chatbot
+          --collect-all rapidocr_onnxruntime --collect-all uiautomation --collect-all edge_tts
+          --collect-all av --collect-all sounddevice --collect-all _sounddevice_data
+          --collect-all tzdata --collect-submodules pynput --exclude-module faster_whisper momo.py
+      - name: Smoke test
+        shell: pwsh
+        run: |
+          $p = Start-Process dist\Momo\Momo.exe -ArgumentList "--selftest" -PassThru
+          if (-not $p.WaitForExit(120000)) { $p.Kill(); throw "selftest hang" }
+          if ($p.ExitCode -ne 0) { throw "selftest fail" }
+      - run: choco install innosetup -y --no-progress
+      - run: '& "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" installer.iss'
+        shell: pwsh
+      - uses: actions/upload-artifact@v4
+        with: { name: MomoSetup, path: out/MomoSetup.exe }
+      - if: startsWith(github.ref, 'refs/tags/')
+        run: gh release create "${{ github.ref_name }}" out/MomoSetup.exe --generate-notes
+        env: { GH_TOKEN: "${{ github.token }}" }

@@ -1,0 +1,18 @@
+google-genai
+pyautogui
+pyperclip
+mss
+Pillow
+numpy
+rapidocr-onnxruntime
+python-dotenv
+flask
+pygetwindow
+uiautomation
+tzdata
+sounddevice
+pynput
+edge-tts
+av
+# Optional (offline STT, bhari ~500MB): neeche ka # hata ke install kar, phir .env me STT_BACKEND=local
+# faster-whisper

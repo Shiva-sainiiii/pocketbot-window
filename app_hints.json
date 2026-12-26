@@ -1,0 +1,7 @@
+{
+ "wps": "WPS Office: home screen pe left sidebar me 'New' (+) -> 'Document' (Word) tab -> 'Blank'/'New Blank Document'. Naya doc banne par window title 'Document1' jaisa hota hai. Text type karne se pehle page ke andar ek baar click kar. (Pehle 'new_doc' action try karna behtar hai.)",
+ "whatsapp": "WhatsApp desktop: Ctrl+F = search box, left me chat list, niche 'Type a message' box, Enter = send. (Message bhejne ke liye send_message action use kar.)",
+ "chrome": "Chrome: Ctrl+L address bar, Ctrl+T naya tab, Ctrl+W tab band, Ctrl+Tab agla tab.",
+ "excel": "Excel: Ctrl+N naya workbook, cell pe click karke type kar, Enter se neeche jao, Ctrl+S save.",
+ "notepad": "Notepad: khulte hi text area focused hota hai, seedha type kar. Ctrl+S save."
+}
